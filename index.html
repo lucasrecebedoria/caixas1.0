@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Relatório de Diferenças</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase v10 CDN (modular) -->
+  <script type="module" src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <img src="logo.png" alt="Move Buss" class="logo"/>
+      <h1>Relatório de Diferenças</h1>
+    </div>
+    <div class="header-actions">
+      <button id="logoutBtn" class="btn btn-metal" title="Sair">Logout</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <main id="authView" class="view active">
+    <div class="card card-auth">
+      <h2>Entrar</h2>
+      <div class="form-row">
+        <label>Matrícula</label>
+        <input id="loginMatricula" type="text" inputmode="numeric" placeholder="Digite sua matrícula"/>
+      </div>
+      <div class="form-row">
+        <label>Senha</label>
+        <input id="loginSenha" type="password" placeholder="Sua senha"/>
+      </div>
+      <div class="actions">
+        <button id="loginBtn" class="btn btn-metal">Login</button>
+        <button id="showRegisterBtn" class="btn btn-outline">Cadastrar novo usuário</button>
+      </div>
+    </div>
+
+    <div id="registerModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Cadastro de Novo Usuário</h3>
+        </div>
+        <div class="modal-body">
+          <div class="form-row">
+            <label>Matrícula</label>
+            <input id="regMatricula" type="text" inputmode="numeric" placeholder="ex: 6266"/>
+          </div>
+          <div class="form-row">
+            <label>Nome</label>
+            <input id="regNome" type="text" placeholder="Nome completo"/>
+          </div>
+          <div class="form-row">
+            <label>Senha</label>
+            <input id="regSenha" type="password" placeholder="Crie uma senha"/>
+          </div>
+          <p class="muted">Obs: O cadastro será salvo na coleção <b>usuarios</b> do Firestore.</p>
+        </div>
+        <div class="modal-footer">
+          <button id="registerSaveBtn" class="btn btn-metal">Cadastrar</button>
+          <button id="registerCloseBtn" class="btn btn-outline">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- APP (USUÁRIO COMUM) -->
+  <main id="userView" class="view">
+    <section class="container">
+      <h2>Seus Relatórios</h2>
+      <p class="muted">Serão exibidos os últimos 15 caixas. Os demais ficarão minimizados.</p>
+      <div id="userReportsContainer" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- APP (ADMIN) -->
+  <main id="adminView" class="view">
+    <section class="container">
+      <h2>Gerenciar Relatórios</h2>
+      <div class="admin-panel">
+        <div class="card">
+          <div class="form-row">
+            <label>Filtrar por matrícula</label>
+            <select id="adminMatriculaSelect"></select>
+          </div>
+          <div class="actions">
+            <button id="adminLoadBtn" class="btn btn-metal">Carregar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Novo/Editar Relatório</h3>
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Data do Caixa</label>
+              <input id="dataCaixa" type="date" />
+            </div>
+            <div class="form-row">
+              <label>Matrícula</label>
+              <input id="reportMatricula" type="text" placeholder="ex: 6266" />
+            </div>
+            <div class="form-row">
+              <label>Valor Folha (R$)</label>
+              <input id="valorFolha" type="number" step="0.01" placeholder="0,00"/>
+            </div>
+            <div class="form-row">
+              <label>Valor em Dinheiro (R$)</label>
+              <input id="valorDinheiro" type="number" step="0.01" placeholder="0,00"/>
+            </div>
+            <div class="form-row">
+              <label>Sobra/Falta (R$)</label>
+              <input id="diferenca" type="text" disabled placeholder="Calculado automaticamente"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Observação</label>
+            <textarea id="observacao" rows="3" placeholder="Comentários..."></textarea>
+          </div>
+          <div class="actions">
+            <button id="saveReportBtn" class="btn btn-metal">Salvar</button>
+            <button id="clearFormBtn" class="btn btn-outline">Limpar</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminSummaryWrapper" class="card hidden">
+        <div class="summary-header">
+          <h3>Resumo do Recebedor</h3>
+          <button id="closeSummaryBtn" class="btn btn-outline">Fechar</button>
+        </div>
+        <div id="adminSummaryContent"></div>
+      </div>
+
+      <div class="actions">
+        <button id="openSummaryBtn" class="btn btn-metal">Resumo do Recebedor</button>
+      </div>
+
+      <h3>Relatórios</h3>
+      <div id="adminReportsContainer" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- Modal Pós Conferência -->
+  <div id="posModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Pós Conferência</h3>
+      </div>
+      <div class="modal-body">
+        <textarea id="posText" rows="6" placeholder="Notas do administrador"></textarea>
+        <input id="posImage" type="file" accept="image/*" class="hidden"/>
+        <div class="actions">
+          <button id="posAttachBtn" class="btn btn-outline">Anexar imagem</button>
+          <button id="posViewImageBtn" class="btn btn-outline">Visualizar imagem anexada</button>
+          <button id="posDeleteImageBtn" class="btn btn-outline admin-only">Excluir imagem</button>
+        </div>
+        <img id="posPreview" class="preview hidden" alt="Pré-visualização"/>
+      </div>
+      <div class="modal-footer">
+        <button id="posSaveBtn" class="btn btn-metal admin-only">Salvar</button>
+        <button id="posCloseBtn" class="btn btn-outline">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    desenvolvido por Lucas L Custodio, versão 1.0
+  </footer>
+</body>
+</html>
